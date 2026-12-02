@@ -62,7 +62,9 @@ class Module extends \yii\base\Module
     public function setHalfUser(MfaIdentityInterface $value)
     {
         $this->sessionSet('half-user-id', $value->getId());
-        $this->sessionSet('totp-tmp-secret', $value->getTotpSecret());
+        // the temporary secret is only needed until 2FA is enabled; older versions also put the user's real secret here
+        $this->sessionRemove('totp-tmp-secret');
+        $this->sessionRemove('totp-tmp-expires');
     }
 
     public function getHalfUser(): ?MfaIdentityInterface
@@ -76,7 +78,6 @@ class Module extends \yii\base\Module
     public function removeHalfUser()
     {
         $this->sessionRemove('half-user-id');
-        $this->sessionRemove('totp-tmp-secret');
     }
 
     public function validateIps(MfaIdentityInterface $identity)
