@@ -29,14 +29,27 @@ class TotpController extends \yii\web\Controller
 {
     private const TOTP_BACK_URL = 'totp-back-url';
 
-    public $enableCsrfValidation = false;
+    /**
+     * Commands called by other services with an access token, not by a browser with a session:
+     * a forged form cannot use them, and they carry no CSRF token.
+     */
+    private const API_ACTIONS = ['api-temporary-secret', 'api-disable', 'api-enable'];
+
+    public function beforeAction($action)
+    {
+        if (in_array($action->id, self::API_ACTIONS, true)) {
+            $this->enableCsrfValidation = false;
+        }
+
+        return parent::beforeAction($action);
+    }
 
     public function behaviors()
     {
         return array_merge(parent::behaviors(), [
             'filterApi' => [
                 'class' => OauthLoginBehavior::class,
-                'only' => ['api-temporary-secret', 'api-disable', 'api-enable'],
+                'only' => self::API_ACTIONS,
             ],
             'access' => [
                 'class' => AccessControl::class,
