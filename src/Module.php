@@ -102,7 +102,7 @@ class Module extends \yii\base\Module
         if (empty($identity->getTotpSecret())) {
             return;
         }
-        if ($this->getTotp()->getIsVerified()) {
+        if ($this->getTotp()->isVerifiedFor($identity->getId())) {
             return;
         }
 

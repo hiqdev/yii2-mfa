@@ -34,8 +34,6 @@ class Totp extends \yii\base\BaseObject
 
     protected $_secret;
 
-    protected $_isVerified;
-
     public function getWorker()
     {
         if ($this->_worker === null) {
@@ -79,18 +77,20 @@ class Totp extends \yii\base\BaseObject
         return $this->_secret;
     }
 
-    public function getIsVerified()
+    /**
+     * The session keeps who passed the code, not only that someone did: signing in as another
+     * user in the same session must ask for that user's code.
+     */
+    public function isVerifiedFor($userId): bool
     {
-        if ($this->_isVerified === null) {
-            $this->_isVerified = $this->module->sessionGet('totp-verified');
-        }
+        $verifiedId = $this->module->sessionGet('totp-verified');
 
-        return $this->_isVerified;
+        return is_scalar($verifiedId) && !is_bool($verifiedId)
+            && (string) $verifiedId !== '' && (string) $verifiedId === (string) $userId;
     }
 
-    public function setIsVerified($value)
+    public function setVerifiedFor($userId): void
     {
-        $this->_isVerified = $value;
-        $this->module->sessionSet('totp-verified', $value);
+        $this->module->sessionSet('totp-verified', (string) $userId);
     }
 }
