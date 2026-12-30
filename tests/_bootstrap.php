@@ -13,6 +13,12 @@ $bootstrap = __DIR__ . '/../src/_bootstrap.php';
 
 require_once file_exists($bootstrap) ? $bootstrap : __DIR__ . '/../vendor/autoload.php';
 
+// the Yii class is not autoloaded by Composer
+$yii = __DIR__ . '/../vendor/yiisoft/yii2/Yii.php';
+if (!class_exists('Yii', false) && file_exists($yii)) {
+    require_once $yii;
+}
+
 /*
  * Ensures compatibility with PHPUnit 6.x
  */
