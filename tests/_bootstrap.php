@@ -9,9 +9,17 @@
  */
 error_reporting(E_ALL & ~E_NOTICE);
 
+defined('YII_ENABLE_ERROR_HANDLER') or define('YII_ENABLE_ERROR_HANDLER', false);
+
 $bootstrap = __DIR__ . '/../src/_bootstrap.php';
 
-require_once file_exists($bootstrap) ? $bootstrap : __DIR__ . '/../vendor/autoload.php';
+if (file_exists($bootstrap)) {
+    require_once $bootstrap;
+} else {
+    $vendor = is_dir(__DIR__ . '/../vendor') ? __DIR__ . '/../vendor' : __DIR__ . '/../../..';
+    require_once $vendor . '/autoload.php';
+    require_once $vendor . '/yiisoft/yii2/Yii.php';
+}
 
 /*
  * Ensures compatibility with PHPUnit 6.x
