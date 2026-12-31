@@ -44,19 +44,26 @@ class BackLinkWidget extends Widget
         ");
     }
 
-    /**
-     * The Referer header is sent by whoever makes the request: only a page of this site is
-     * followed, any other goes back through the browser history.
-     */
     private function getOwnReferrer(): string
     {
-        $request = Yii::$app->request;
-        $referrer = (string) $request->referrer;
-        $parts = parse_url($referrer);
-        if ($parts === false || !in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
-            return '';
+        $referrer = (string) Yii::$app->request->referrer;
+        $origin = $this->originOf($referrer);
+
+        return $origin !== null && $origin === $this->originOf(Yii::$app->urlManager->getHostInfo()) ? $referrer : '';
+    }
+
+    private function originOf(string $url): ?string
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts)) {
+            return null;
+        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $defaultPort = ['http' => 80, 'https' => 443][$scheme] ?? null;
+        if ($defaultPort === null || empty($parts['host'])) {
+            return null;
         }
 
-        return strcasecmp($parts['host'] ?? '', (string) $request->hostName) === 0 ? $referrer : '';
+        return $scheme . '://' . strtolower($parts['host']) . ':' . ($parts['port'] ?? $defaultPort);
     }
 }

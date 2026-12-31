@@ -22,6 +22,7 @@ use yii\web\View;
 class BackLinkWidgetTest extends TestCase
 {
     private const HOST = 'login.example.com';
+    private const OWN_ADDRESS = 'https://' . self::HOST;
 
     protected function setUp(): void
     {
@@ -51,6 +52,7 @@ class BackLinkWidgetTest extends TestCase
     #[DataProvider('referrers')]
     public function testBackLinkFollowsOnlyAPageOfThisSite(string $referrer, string $expected): void
     {
+        Yii::$app->urlManager->setHostInfo(self::OWN_ADDRESS);
         $_SERVER['HTTP_REFERER'] = $referrer;
         $view = new View();
 
@@ -66,6 +68,11 @@ class BackLinkWidgetTest extends TestCase
         return [
             'a page of this site' => [$own, $own],
             'a page of this site, host in capitals' => ['https://' . strtoupper(self::HOST) . '/', 'https://' . strtoupper(self::HOST) . '/'],
+            'a page of this site, default port given' => ['https://' . self::HOST . ':443/totp/enable', 'https://' . self::HOST . ':443/totp/enable'],
+            'this host over plain http' => ['http://' . self::HOST . '/totp/enable', ''],
+            'this host on another port' => ['https://' . self::HOST . ':8443/totp/enable', ''],
+            'another site naming this host as a user' => ['https://' . self::HOST . '@other.example/', ''],
+            'a malformed address' => ['https://:80', ''],
             'another site' => ['https://other.example/', ''],
             'another site breaking out of the string' => ["https://other.example/';alert(1);//", ''],
             'a script link naming this site' => ['javascript:alert(1)//' . self::HOST, ''],
@@ -75,6 +82,7 @@ class BackLinkWidgetTest extends TestCase
 
     public function testPageOfThisSiteCannotBreakOutOfTheScript(): void
     {
+        Yii::$app->urlManager->setHostInfo(self::OWN_ADDRESS);
         $_SERVER['HTTP_REFERER'] = 'https://' . self::HOST . "/x';alert(1);//</script><script>alert(2)</script>";
         $view = new View();
 
