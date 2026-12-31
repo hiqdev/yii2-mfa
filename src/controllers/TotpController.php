@@ -29,14 +29,23 @@ class TotpController extends \yii\web\Controller
 {
     private const TOTP_BACK_URL = 'totp-back-url';
 
-    public $enableCsrfValidation = false;
+    private const API_ACTIONS = ['api-temporary-secret', 'api-disable', 'api-enable'];
+
+    public function beforeAction($action)
+    {
+        if (in_array($action->id, self::API_ACTIONS, true) && Yii::$app->user->getIsGuest()) {
+            $this->enableCsrfValidation = false;
+        }
+
+        return parent::beforeAction($action);
+    }
 
     public function behaviors()
     {
         return array_merge(parent::behaviors(), [
             'filterApi' => [
                 'class' => OauthLoginBehavior::class,
-                'only' => ['api-temporary-secret', 'api-disable', 'api-enable'],
+                'only' => self::API_ACTIONS,
             ],
             'access' => [
                 'class' => AccessControl::class,
@@ -66,7 +75,7 @@ class TotpController extends \yii\web\Controller
             ],
             'contentNegotiator' => [
                 'class' => ContentNegotiator::class,
-                'only' => ['api-temporary-secret', 'api-disable', 'api-enable'],
+                'only' => self::API_ACTIONS,
                 'formats' => [
                     'application/json' => Response::FORMAT_JSON,
                 ],
