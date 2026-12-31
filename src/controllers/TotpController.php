@@ -75,7 +75,7 @@ class TotpController extends \yii\web\Controller
             ],
             'contentNegotiator' => [
                 'class' => ContentNegotiator::class,
-                'only' => ['api-temporary-secret', 'api-disable', 'api-enable'],
+                'only' => self::API_ACTIONS,
                 'formats' => [
                     'application/json' => Response::FORMAT_JSON,
                 ],
