@@ -36,6 +36,11 @@ class TotpTest extends TestCase
             {
                 $this->data[$name] = $value;
             }
+
+            public function sessionRemove($name): void
+            {
+                unset($this->data[$name]);
+            }
         };
         $this->totp = new Totp();
         $this->totp->module = $this->session;
@@ -67,5 +72,23 @@ class TotpTest extends TestCase
 
         $this->assertFalse($this->totp->isVerifiedFor(self::USER_ID));
         $this->assertFalse($this->totp->isVerifiedFor('1'));
+    }
+
+    public function testSigningInAsAnotherUserEndsTheVerificationOfThePreviousOne(): void
+    {
+        $this->totp->setVerifiedFor(self::USER_ID);
+
+        $this->totp->forgetVerificationOfOthersThan(self::OTHER_USER_ID);
+
+        $this->assertFalse($this->totp->isVerifiedFor(self::USER_ID));
+    }
+
+    public function testSigningInAgainAsTheVerifiedUserKeepsTheVerification(): void
+    {
+        $this->totp->setVerifiedFor(self::USER_ID);
+
+        $this->totp->forgetVerificationOfOthersThan(self::USER_ID);
+
+        $this->assertTrue($this->totp->isVerifiedFor(self::USER_ID));
     }
 }

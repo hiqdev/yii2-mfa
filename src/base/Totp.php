@@ -91,4 +91,11 @@ class Totp extends \yii\base\BaseObject
     {
         $this->module->sessionSet(self::VERIFIED_SESSION_KEY, (string) $userId);
     }
+
+    public function forgetVerificationOfOthersThan($userId): void
+    {
+        if (!$this->isVerifiedFor($userId)) {
+            $this->module->sessionRemove(self::VERIFIED_SESSION_KEY);
+        }
+    }
 }
