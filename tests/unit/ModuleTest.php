@@ -6,7 +6,6 @@ namespace hiqdev\yii2\mfa\tests\unit;
 use hiqdev\yii2\mfa\base\MfaIdentityInterface;
 use hiqdev\yii2\mfa\exceptions\TotpVerificationFailedException;
 use hiqdev\yii2\mfa\Module;
-use hiqdev\yii2\mfa\tests\unit\behaviors\InMemorySession;
 use PHPUnit\Framework\TestCase;
 use RobThree\Auth\TwoFactorAuth;
 use Yii;

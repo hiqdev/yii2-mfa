@@ -7,13 +7,13 @@ use hiqdev\yii2\mfa\base\ApiMfaIdentityInterface;
 use hiqdev\yii2\mfa\base\MfaIdentityInterface;
 use hiqdev\yii2\mfa\behaviors\OauthLoginBehavior;
 use hiqdev\yii2\mfa\Module;
+use hiqdev\yii2\mfa\tests\unit\InMemorySession;
 use PHPUnit\Framework\TestCase;
 use RobThree\Auth\TwoFactorAuth;
 use Yii;
 use yii\base\Action;
 use yii\web\Application;
 use yii\web\Controller;
-use yii\web\Session;
 use yii\web\User;
 
 class OauthLoginBehaviorTest extends TestCase
@@ -159,26 +159,6 @@ class OauthLoginBehaviorTest extends TestCase
     private function freshTotp(): void
     {
         Yii::$app->getModule('mfa')->setTotp(['workerClass' => TwoFactorAuth::class]);
-    }
-}
-
-class InMemorySession extends Session
-{
-    public function open()
-    {
-    }
-
-    public function close()
-    {
-    }
-
-    public function getIsActive()
-    {
-        return true;
-    }
-
-    public function regenerateID($deleteOldSession = false)
-    {
     }
 }
 
