@@ -59,7 +59,9 @@ class Totp extends \yii\base\BaseObject
 
     public function removeSecret()
     {
+        $this->_secret = null;
         $this->module->sessionRemove('totp-tmp-secret');
+        $this->module->sessionRemove('totp-tmp-expires');
     }
 
     public function getSecret()

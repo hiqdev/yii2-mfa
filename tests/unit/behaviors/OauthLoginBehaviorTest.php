@@ -113,6 +113,29 @@ class OauthLoginBehaviorTest extends TestCase
         $this->assertNotSame($leftSecret, $this->totp()->getSecret());
     }
 
+    public function testTemporarySecretCachedByTheSameTotpIsNotGivenToTheTokenOwner(): void
+    {
+        $this->givenUserComponentBoundInContainer();
+        $leftSecret = $this->totp()->getSecret();
+        $this->givenToken(TokenOwnerIdentity::TOKEN);
+
+        $this->behavior()->beforeAction($this->action());
+
+        $this->assertNotSame($leftSecret, $this->totp()->getSecret());
+    }
+
+    public function testTokenIdentityIsNotStoredInTheSessionWhileTheActionRuns(): void
+    {
+        $this->givenUserComponentBoundInContainer();
+        $this->givenToken(TokenOwnerIdentity::TOKEN);
+
+        $this->behavior()->beforeAction($this->action());
+
+        $this->assertSame(TokenOwnerIdentity::ID, Yii::$app->user->getId());
+        $this->assertArrayNotHasKey('__id', $_SESSION);
+        $this->assertArrayNotHasKey('MFA-totp-verified', $_SESSION);
+    }
+
     public function testTokenRequestLeavesNeitherIdentityNorSecretBehind(): void
     {
         $this->givenUserComponentBoundInContainer();
