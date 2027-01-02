@@ -12,6 +12,8 @@ namespace hiqdev\yii2\mfa\base;
 
 class Totp extends \yii\base\BaseObject
 {
+    private const VERIFIED_SESSION_KEY = 'totp-verified';
+
     public $workerClass;
 
     public $issuer;
@@ -33,8 +35,6 @@ class Totp extends \yii\base\BaseObject
     protected $_worker;
 
     protected $_secret;
-
-    protected $_isVerified;
 
     public function getWorker()
     {
@@ -59,7 +59,9 @@ class Totp extends \yii\base\BaseObject
 
     public function removeSecret()
     {
+        $this->_secret = null;
         $this->module->sessionRemove('totp-tmp-secret');
+        $this->module->sessionRemove('totp-tmp-expires');
     }
 
     public function getSecret()
@@ -79,18 +81,23 @@ class Totp extends \yii\base\BaseObject
         return $this->_secret;
     }
 
-    public function getIsVerified()
+    public function isVerifiedFor($userId): bool
     {
-        if ($this->_isVerified === null) {
-            $this->_isVerified = $this->module->sessionGet('totp-verified');
-        }
+        $verifiedId = $this->module->sessionGet(self::VERIFIED_SESSION_KEY);
 
-        return $this->_isVerified;
+        return is_scalar($verifiedId) && !is_bool($verifiedId)
+            && (string) $verifiedId !== '' && (string) $verifiedId === (string) $userId;
     }
 
-    public function setIsVerified($value)
+    public function setVerifiedFor($userId): void
     {
-        $this->_isVerified = $value;
-        $this->module->sessionSet('totp-verified', $value);
+        $this->module->sessionSet(self::VERIFIED_SESSION_KEY, (string) $userId);
+    }
+
+    public function forgetVerificationOfOthersThan($userId): void
+    {
+        if (!$this->isVerifiedFor($userId)) {
+            $this->module->sessionRemove(self::VERIFIED_SESSION_KEY);
+        }
     }
 }

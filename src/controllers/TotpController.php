@@ -95,7 +95,7 @@ class TotpController extends \yii\web\Controller
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
             if ($this->module->getTotp()->verifyCode($secret, $model->code)) {
                 $user->setTotpSecret($secret);
-                $this->module->getTotp()->setIsVerified(true);
+                $this->module->getTotp()->setVerifiedFor($user->getId());
                 if ($user->save() && Yii::$app->user->login($user)) {
                     Yii::$app->session->setFlash('success', Yii::t('mfa', 'Two-factor authentication successfully enabled.'));
 
@@ -174,7 +174,7 @@ class TotpController extends \yii\web\Controller
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
             if ($this->module->getTotp()->verifyCode($secret, $model->code)) {
-                $this->module->getTotp()->setIsVerified(true);
+                $this->module->getTotp()->setVerifiedFor($user->getId());
                 Yii::$app->user->login($user);
 
                 return $this->goBack();

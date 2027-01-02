@@ -3,52 +3,38 @@ declare(strict_types=1);
 
 namespace hiqdev\yii2\mfa\behaviors;
 
+use hiqdev\yii2\mfa\exceptions\IpNotAllowedException;
 use hiqdev\yii2\mfa\Module;
+use Yii;
 use yii\base\ActionFilter;
-use yii\web\Request;
 use yii\web\Response;
-use yii\web\User;
 
 class OauthLoginBehavior extends ActionFilter
 {
     private bool $isLogined = false;
 
-    private User $user;
-    private Request $request;
-    private Response $response;
-    private Module $module;
-
-    public function __construct(
-        User $user,
-        Request $request,
-        Response $response,
-        $config = []
-    ) {
-        parent::__construct($config);
-
-        $this->user = $user;
-        $this->request = $request;
-        $this->response = $response;
-        $this->module = \Yii::$app->getModule('mfa');;
-    }
-
     public function beforeAction($action)
     {
-        if (!empty($this->user->identity)) {
+        $user = Yii::$app->getUser();
+        if (!empty($user->identity)) {
             $this->isLogined = true;
             return true;
         }
 
-        $token = $this->request->post('access_token', '');
-        $identity = $this->user->identityClass::findIdentityByAccessToken($token);
+        $token = Yii::$app->getRequest()->post('access_token', '');
+        $identity = $user->identityClass::findIdentityByAccessToken($token);
         if ($identity === null) {
-            $this->response->setStatusCode(400);
-            $this->response->data = ['_error' => 'invalid_token'];
-            return false;
+            return $this->refuse(400, 'invalid_token');
         }
 
-        $this->module->getTotp()->setIsVerified(true);
-        $this->user->login($identity);
+        try {
+            $this->getMfaModule()->validateIps($identity);
+        } catch (IpNotAllowedException) {
+            return $this->refuse(403, 'ip_not_allowed');
+        }
+
+        $this->getMfaModule()->getTotp()->removeSecret();
+        $user->setIdentity($identity);
 
         return true;
     }
@@ -56,9 +42,25 @@ class OauthLoginBehavior extends ActionFilter
     public function afterAction($action, $result)
     {
         if (!$this->isLogined) {
-            $this->user->logout();
+            Yii::$app->getUser()->setIdentity(null);
+            $this->getMfaModule()->getTotp()->removeSecret();
         }
 
         return parent::afterAction($action, $result);
+    }
+
+    private function refuse(int $status, string $error): bool
+    {
+        $response = Yii::$app->getResponse();
+        $response->format = Response::FORMAT_JSON;
+        $response->setStatusCode($status);
+        $response->data = ['_error' => $error];
+
+        return false;
+    }
+
+    private function getMfaModule(): Module
+    {
+        return Yii::$app->getModule('mfa');
     }
 }

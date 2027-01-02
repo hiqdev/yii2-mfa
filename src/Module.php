@@ -62,6 +62,7 @@ class Module extends \yii\base\Module
     public function setHalfUser(MfaIdentityInterface $value)
     {
         $this->sessionSet('half-user-id', $value->getId());
+        $this->getTotp()->forgetVerificationOfOthersThan($value->getId());
         // the temporary secret is only needed until 2FA is enabled; older versions also put the user's real secret here
         $this->sessionRemove('totp-tmp-secret');
         $this->sessionRemove('totp-tmp-expires');
@@ -102,7 +103,7 @@ class Module extends \yii\base\Module
         if (empty($identity->getTotpSecret())) {
             return;
         }
-        if ($this->getTotp()->getIsVerified()) {
+        if ($this->getTotp()->isVerifiedFor($identity->getId())) {
             return;
         }
 
